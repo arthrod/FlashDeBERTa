@@ -414,6 +414,11 @@ def _get_fwd_config_cached(total_tokens, max_seqlen_q, max_seqlen_k, D, causal, 
             int(os.environ['FLASHDEBERTA_FWD_NUM_WARPS'])
         )
 
+    # ROCm/AMD: use num_stages=1 (NVIDIA pipelining doesn't apply).
+    # Tested on MI300X (gfx942). Override via FLASHDEBERTA_FWD_* env vars.
+    if torch.version.hip is not None:
+        return (128, 64, 1, 8)
+
     capability_map = {
          (7,0): 96000,
          (7,2): 96000,
@@ -640,6 +645,11 @@ def _get_bwd_config_varlen_cached(total_tokens_q, total_tokens_k, max_seqlen_q, 
             int(os.environ['FLASHDEBERTA_BWD_NUM_STAGES']),
             int(os.environ['FLASHDEBERTA_BWD_NUM_WARPS'])
         )
+
+    # ROCm/AMD: use num_stages=1 (NVIDIA pipelining doesn't apply).
+    # Tested on MI300X (gfx942). Override via FLASHDEBERTA_BWD_* env vars.
+    if torch.version.hip is not None:
+        return (64, 32, 1, 4)
 
     capability_map = {
         (7,0):  96000, (7,2):  96000, (7,5):  64000,

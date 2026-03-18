@@ -194,6 +194,11 @@ def _get_fwd_config_cached(B, H, M, N, D, causal):
             int(os.environ['FLASHDEBERTA_FWD_NUM_WARPS'])
         )
 
+    # ROCm/AMD: use num_stages=1 (NVIDIA pipelining doesn't apply).
+    # Tested on MI300X (gfx942). Override via FLASHDEBERTA_FWD_* env vars.
+    if torch.version.hip is not None:
+        return (128, 64, 1, 8)
+
     cap = torch.cuda.get_device_capability()
 
     if cap[0] >= 8:
@@ -406,6 +411,11 @@ def _get_bwd_config_cached(B, H, M, N, D, causal):
             int(os.environ['FLASHDEBERTA_BWD_NUM_STAGES']),
             int(os.environ['FLASHDEBERTA_BWD_NUM_WARPS'])
         )
+
+    # ROCm/AMD: use num_stages=1 (NVIDIA pipelining doesn't apply).
+    # Tested on MI300X (gfx942). Override via FLASHDEBERTA_BWD_* env vars.
+    if torch.version.hip is not None:
+        return (64, 32, 1, 4)
 
     cap = torch.cuda.get_device_capability()
 

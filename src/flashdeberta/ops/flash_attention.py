@@ -276,6 +276,13 @@ def _get_fwd_config_cached(M, N, D, causal, disentangled, att_span):
             int(os.environ['FLASHDEBERTA_FWD_NUM_WARPS'])
         )
 
+    # ROCm/AMD: NVIDIA-tuned num_stages > 1 causes issues on ROCm where
+    # Triton's software pipelining model differs. Use num_stages=1.
+    # Tested on MI300X (gfx942). Other AMD GPUs may need different values
+    # via the FLASHDEBERTA_FWD_* env vars above.
+    if torch.version.hip is not None:
+        return (128, 64, 1, 8)
+
     capability_map = {
          (7,0): 96000,
          (7,2): 96000,
@@ -494,6 +501,11 @@ def _get_bwd_config_cached(M, N, D, causal, disentangled, att_span, dtype_size):
             int(os.environ['FLASHDEBERTA_BWD_NUM_STAGES']),
             int(os.environ['FLASHDEBERTA_BWD_NUM_WARPS'])
         )
+
+    # ROCm/AMD: use num_stages=1 (NVIDIA pipelining doesn't apply).
+    # Tested on MI300X (gfx942). Override via FLASHDEBERTA_BWD_* env vars.
+    if torch.version.hip is not None:
+        return (64, 32, 1, 4)
 
     capability_map = {
         (7,0):  96000, (7,2):  96000, (7,5):  64000,
